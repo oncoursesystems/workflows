@@ -123,10 +123,10 @@ export function renderSummary({ repo, result, state, inline, outsideDiff, scope,
         ...section(minorHeading(sha), repo, sha, of('minor')),
         ...section('Pre-existing', repo, sha, of('pre-existing')),
         '',
+        START_OVER_BOX,
+        '',
         `<sub>${plural(result.candidates, 'candidate')} checked, ${of('dropped').length} dropped by the reviewers. ` +
             `$${result.costUsd.toFixed(2)}${apiShare(result.agents)}, ${minutes(result.durationMs)}.</sub>`,
-        '',
-        START_OVER_BOX,
         renderState(state),
     ].join('\n');
 }
