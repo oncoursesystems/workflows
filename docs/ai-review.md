@@ -29,6 +29,14 @@ The action reviews a pull request with Claude and posts the findings that surviv
 
 The summary comment keeps the reviewed commit, the round and the tier. A later push reviews only the changes since that commit, at the current tier. After 3 rounds the review stops. If the tier has risen since the last review, the next run reviews the whole pull request again at the new tier as round 1, even after round 3. A tier that drops does not restart the review.
 
+## Start over
+
+A finished, failed or stopped review ends its summary comment with a box, `Start the AI review over from round 1`. Tick it to review the whole pull request again as round 1. The caller workflow must run on `issue_comment` edits for this, as `ai-review.yml` in oncourse-systems does.
+
+- The action unticks the box first. Then it checks the person who ticked it. Only a person with write access starts the review over. Anyone else gets a notice in the run log and nothing more.
+- The bot never writes a ticked box, so its own edits of the summary never start a review. The caller workflow also skips every edit made by a bot, so those edits do not use a runner.
+- Running the `ai-review` workflow by hand with the pull request's number does the same thing.
+
 ## Inputs
 
 ### `github-token`
@@ -49,7 +57,7 @@ The summary comment keeps the reviewed commit, the round and the tier. A later p
 
 The API is billed per token to the workspace, so give the workspace a spend limit. The job needs the `id-token: write` permission. The agent log shows each agent's billing, and the summary says how much ran on the API. A denied exchange fails the review, and the Console's authentication history on the Workload identity page shows why.
 
-In OnCourse repositories, the four values are the org variables `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`. The rule accepts only `ai-review.yml` workflows in the `oncoursesystems` org, on `pull_request` and `workflow_dispatch` runs.
+In OnCourse repositories, the four values are the org variables `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`. The rule accepts only `ai-review.yml` workflows in the `oncoursesystems` org, on `pull_request`, `workflow_dispatch` and `issue_comment` runs. The `issue_comment` runs are the ones started from the box in the summary.
 
 ### `api-only`
 
@@ -57,7 +65,7 @@ In OnCourse repositories, the four values are the org variables `ANTHROPIC_FEDER
 
 ### `pull-request`
 
-**Optional** Number of the pull request to review. The action uses it only when the event is not a `pull_request` event, such as a `workflow_dispatch` run.
+**Optional** Number of the pull request to review. The action uses it only on a `workflow_dispatch` run. A `pull_request` event and a ticked start-over box name the pull request themselves.
 
 ### `start-over`
 

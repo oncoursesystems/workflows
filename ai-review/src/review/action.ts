@@ -10,6 +10,7 @@ import { recordName, reviewRecord, type RecordedOutcome } from './record.ts';
 import { renderAgentLog } from './report.ts';
 import { ReviewFailedError } from './review.ts';
 import { runReview, startsOver } from './run.ts';
+import { canStartOver, startOverRequest, untick, type StartOverRequest } from './start-over.ts';
 import { ANTHROPIC_AUDIENCE, exchangeIdentityToken, type Federation } from './wif.ts';
 
 function readFederation(): Federation | undefined {
@@ -29,18 +30,35 @@ async function apiToken(federation: Federation): Promise<string> {
     return token;
 }
 
+async function acceptStartOver(octokit: Octokit, checksOctokit: Octokit): Promise<StartOverRequest | undefined> {
+    const request = startOverRequest(context.payload);
+    if (request === undefined) {
+        core.info('The comment edit does not tick the start-over box in the AI review summary.');
+        return undefined;
+    }
+    await octokit.rest.issues.updateComment({ ...context.repo, comment_id: request.commentId, body: untick(request.body) });
+    if (!(await canStartOver(checksOctokit, context.repo, request.sender))) {
+        core.notice(`${request.sender} ticked the start-over box but cannot write to the repository, so the review did not start over.`);
+        return undefined;
+    }
+    return request;
+}
+
 async function run(): Promise<void> {
+    const checksOctokit = getOctokit(core.getInput('github-token', { required: true }));
+    const botToken = core.getInput('bot-token');
+    const octokit = botToken === '' ? checksOctokit : getOctokit(botToken);
+    const startOver = context.eventName === 'issue_comment' ? await acceptStartOver(octokit, checksOctokit) : undefined;
+    if (context.eventName === 'issue_comment' && startOver === undefined) return;
+
     const input = core.getInput('pull-request');
-    const eventNumber = context.payload.pull_request?.number;
+    const eventNumber = context.payload.pull_request?.number ?? startOver?.number;
     if (eventNumber === undefined && input === '') {
         core.setFailed(`ai-review needs a pull_request event or the pull-request input, and got ${context.eventName} without it.`);
         return;
     }
     const number = eventNumber ?? parsePullRequestNumber(input);
-    const checksOctokit = getOctokit(core.getInput('github-token', { required: true }));
-    const botToken = core.getInput('bot-token');
-    const octokit = botToken === '' ? checksOctokit : getOctokit(botToken);
-    const fresh = startsOver(context.eventName, core.getInput('start-over'));
+    const fresh = startOver !== undefined || startsOver(context.eventName, core.getInput('start-over'));
     const federation = readFederation();
     const apiOnly = core.getInput('api-only') === 'true';
     if (apiOnly && federation === undefined) {
