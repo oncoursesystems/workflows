@@ -47,6 +47,7 @@ describe('the start-over box', () => {
         ['the comment is not the summary', { comment: { id: 42, body: tick(START_OVER_BOX), user: { type: 'Bot' } } }],
         ['the comment is on an issue', { issue: { number: 2819 } }],
         ['the comment was created, not edited', { action: 'created' }],
+        ['a bot ticked it', { sender: { login: 'oc-bot-ross[bot]', type: 'Bot' } }],
     ])('does nothing when %s', (_, overrides) => {
         expect(startOverRequest(edit(overrides))).toBeUndefined();
     });

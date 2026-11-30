@@ -11,12 +11,11 @@ const SummaryEdit = z.object({
     issue: z.object({ number: z.number().int().positive(), pull_request: z.object({}) }),
     comment: z.object({ id: z.number().int(), body: z.string(), user: z.object({ type: z.literal('Bot') }) }),
     changes: z.object({ body: z.object({ from: z.string() }) }),
-    sender: z.object({ login: z.string().min(1) }),
+    sender: z.object({ login: z.string().min(1), type: z.literal('User') }),
 });
 
 export type StartOverRequest = { number: number; commentId: number; body: string; sender: string };
 
-// The bot never writes a ticked box, so an edit of its summary that ticks the box came from a person.
 export function startOverRequest(payload: unknown): StartOverRequest | undefined {
     const edit = SummaryEdit.safeParse(payload);
     if (!edit.success) return undefined;
