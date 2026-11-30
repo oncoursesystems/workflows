@@ -36,7 +36,7 @@ inputs:
     required: false
     default: 'false'
   pull-request:
-    description: Number of the pull request to review. Used only when the event is not a pull_request event.
+    description: Number of the pull request to review. Used only on a workflow_dispatch run.
     required: false
   start-over:
     description: >

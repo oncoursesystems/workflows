@@ -3,6 +3,7 @@ import type { SessionLimit } from './agent.ts';
 import type { ReviewedFinding } from './finding.ts';
 import { findersFor, VERIFIER_MODEL } from './plan.ts';
 import type { AgentReport, ReviewResult } from './review.ts';
+import { START_OVER_BOX } from './start-over.ts';
 import { fingerprint, fingerprintMarker, MAX_ROUNDS, renderState, SUMMARY_MARKER, type ReviewState } from './state.ts';
 
 const HEADING = '## AI review';
@@ -124,6 +125,8 @@ export function renderSummary({ repo, result, state, inline, outsideDiff, scope,
         '',
         `<sub>${plural(result.candidates, 'candidate')} checked, ${of('dropped').length} dropped by the reviewers. ` +
             `$${result.costUsd.toFixed(2)}${apiShare(result.agents)}, ${minutes(result.durationMs)}.</sub>`,
+        '',
+        START_OVER_BOX,
         renderState(state),
     ].join('\n');
 }
@@ -145,7 +148,9 @@ export function renderFailed(state: ReviewState, message: string, previous: Revi
         HEADING,
         '',
         `The review of \`${shortSha(state.reviewedSha)}\` did not finish: ${message}`,
-        "Push again to retry, or run the `ai-review` workflow by hand with this pull request's number to start over.",
+        'Push again to retry, or tick the box to start over.',
+        '',
+        START_OVER_BOX,
         ...(previous === undefined ? [] : [renderState(previous)]),
     ].join('\n');
 }
@@ -156,7 +161,9 @@ export function renderRoundLimit(state: ReviewState): string {
         HEADING,
         '',
         `This pull request has had ${MAX_ROUNDS} review rounds, so the review stopped.`,
-        "If important findings are still open, rethink the approach, or run the `ai-review` workflow by hand with this pull request's number to start over.",
+        'If important findings are still open, rethink the approach, or tick the box to start over.',
+        '',
+        START_OVER_BOX,
         renderState(state),
     ].join('\n');
 }
