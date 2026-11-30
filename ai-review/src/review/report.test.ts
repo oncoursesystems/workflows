@@ -3,6 +3,7 @@ import type { ReviewedFinding } from './finding.ts';
 import { checkTitle, inlineBody, MINOR_HEADINGS, minorHeading, renderAgentLog, renderFailed, renderRunning, renderSummary } from './report.ts';
 import type { ReviewResult } from './review.ts';
 import { describeScope, startsOver } from './run.ts';
+import { START_OVER_BOX } from './start-over.ts';
 import { readState } from './state.ts';
 
 const finding = (placement: ReviewedFinding['placement'], line: number): ReviewedFinding => ({
@@ -44,6 +45,10 @@ describe('renderSummary', () => {
     it('says neither trial nor nit', () => {
         expect(summary.toLowerCase()).not.toMatch(/trial|nit\b/);
         expect(inlineBody(finding('inline', 10)).toLowerCase()).not.toMatch(/trial|nit\b/);
+    });
+
+    it('puts the start-over box above the line that counts candidates and cost, with a blank line between', () => {
+        expect(summary).toContain(`\n${START_OVER_BOX}\n\n<sub>3 candidates checked`);
     });
 
     it('keeps the state so the next run can continue from it', () => {
