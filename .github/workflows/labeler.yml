@@ -37,7 +37,7 @@ jobs:
 
       # Labels added with the default token start no workflow. With another token, each label event would start the
       # caller's label-triggered workflows, such as a preview whose concurrency group cancels the running one.
-      - uses: actions/labeler@v5
+      - uses: actions/labeler@v7
         with:
           pr-number: ${{ inputs.pull-request }}
           sync-labels: true
