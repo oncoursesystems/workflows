@@ -52,7 +52,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # Every run would otherwise issue a fresh cert and open another PR until one is merged.
       - name: Check for an open renewal PR
         id: open-pr
         env:
@@ -85,21 +84,9 @@ jobs:
             exit 0
           fi
 
-          # openssl pkcs12 exits non-zero on SIGPIPE when openssl x509 reads the first cert of the chain and
-          # closes the pipe, so || true keeps pipefail from failing the step.
-          EXPIRY=$(openssl pkcs12 -in "$PFX_FILE" -nokeys -passin "pass:$PFX_PASSWORD" -legacy 2>/dev/null \
-            | openssl x509 -noout -enddate 2>/dev/null \
-            | cut -d= -f2 || true)
-
-          if [ -z "$EXPIRY" ]; then
-            echo "Could not read expiry from certificate - forcing renewal"
-            {
-              echo "needs_renewal=true"
-              echo "days_remaining=0"
-              echo "expiry_date=unknown"
-            } >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          EXPIRY=$(openssl pkcs12 -in "$PFX_FILE" -nokeys -passin "pass:$PFX_PASSWORD" -legacy \
+            | openssl x509 -noout -enddate \
+            | cut -d= -f2)
 
           EXPIRY_EPOCH=$(date -d "$EXPIRY" +%s)
           NOW_EPOCH=$(date +%s)
@@ -124,15 +111,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          # CF_Token is in the environment, so acme.sh comes from a pinned, hash-checked tarball instead of curl|sh.
-          # --force skips the crontab pre-check, which fails on the runners.
           ACME_VERSION="3.1.3"
           ACME_SHA256="efd12b265252f8875269960b6b31830731ccce2b3e6ff8e7ecfbee21fde35ab4"
           curl -fsSL "https://github.com/acmesh-official/acme.sh/archive/refs/tags/${ACME_VERSION}.tar.gz" -o /tmp/acme.tar.gz
           echo "${ACME_SHA256}  /tmp/acme.tar.gz" | sha256sum -c -
           tar -xzf /tmp/acme.tar.gz -C /tmp
           cd "/tmp/acme.sh-${ACME_VERSION}"
-          ./acme.sh --install --home "$HOME/.acme.sh" --email "$ACME_EMAIL" --force
+          ./acme.sh --install --home "$HOME/.acme.sh" --email "$ACME_EMAIL" --nocron
           cd "$GITHUB_WORKSPACE"
           export PATH="$HOME/.acme.sh:$PATH"
 
@@ -150,20 +135,17 @@ jobs:
           set -euo pipefail
 
           DATE=$(date +%Y-%m-%d)
+          NEW_EXPIRY=$(openssl pkcs12 -in "$PFX_FILE" -nokeys -passin "pass:$PFX_PASSWORD" -legacy \
+            | openssl x509 -noout -enddate \
+            | cut -d= -f2)
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          # The push uses the credentials actions/checkout persisted.
           git checkout -B "$BRANCH"
           git add "$PFX_FILE"
           git commit -m "chore: renew local dev certificate ($DATE)"
-          # The branch can outlive a PR that was closed without merging.
           git push --force -u origin "$BRANCH"
-
-          NEW_EXPIRY=$(openssl pkcs12 -in "$PFX_FILE" -nokeys -passin "pass:$PFX_PASSWORD" -legacy 2>/dev/null \
-            | openssl x509 -noout -enddate 2>/dev/null \
-            | cut -d= -f2 || true)
 
           gh pr create \
             --title "chore: renew local dev certificate ($DATE)" \
