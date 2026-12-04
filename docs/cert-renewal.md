@@ -7,7 +7,7 @@ The workflow keeps a repository's committed local development certificate curren
 ## How a run works
 
 1. If a renewal pull request from the `chore/renew-dev-cert` branch is open, the run stops. Each run would otherwise open another pull request.
-2. The run reads the expiry date from `pfx-file`. A missing or unreadable file counts as expired.
+2. The run reads the expiry date from `pfx-file`. A missing file counts as expired. If `pfx-password` cannot open the file, the run fails.
 3. When the certificate expires within 30 days, or `force` is true, the run installs a pinned acme.sh and runs `.ssl/renew-cert.sh` from the calling repository. That script issues the certificate through a Cloudflare DNS-01 challenge and writes `pfx-file`.
 4. The run force-pushes the new file to `chore/renew-dev-cert` and opens a pull request.
 
