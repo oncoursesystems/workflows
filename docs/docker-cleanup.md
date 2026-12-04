@@ -5,7 +5,7 @@ The `docker-cleanup` workflow is located at [.github/workflows/docker-cleanup.ym
 This workflow handles cleanup of untagged Docker images from the GitHub Container Registry. It's useful for maintaining repository storage limits by removing old, untagged container images.
 
 This depends on the following actions:
-- [actions/delete-package-versions](https://github.com/marketplace/actions/delete-package-versions)
+- [dataaxiom/ghcr-cleanup-action](https://github.com/marketplace/actions/ghcr-io-cleanup-action)
 
 ## Inputs
 
