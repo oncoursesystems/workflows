@@ -25,7 +25,7 @@ on:
       label:
         description: PR label that keeps this preview deployed.
         type: string
-        default: preview-web
+        default: preview:web
       ttl:
         description: How long the preview lives before it is expired, as shown in the comment.
         type: string
