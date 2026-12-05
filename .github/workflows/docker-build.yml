@@ -43,6 +43,11 @@ on:
         type: string
         required: false
         default: linux/amd64
+      app-version:
+        description: Value of the APP_VERSION build arg. Empty uses the image's highest-priority tag
+        type: string
+        required: false
+        default: ''
       build-args:
         description: Extra newline-delimited build args appended to APP_VERSION (e.g. "FOO=bar")
         type: string
@@ -150,7 +155,7 @@ jobs:
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
           build-args: |
-            APP_VERSION=${{ steps.metadata.outputs.version }}
+            APP_VERSION=${{ inputs.app-version || steps.metadata.outputs.version }}
             ${{ inputs.build-args }}
           # Available inside the build as BuildKit secret id=github_packages_token
           # (never baked into an image layer). A Dockerfile that restores private
