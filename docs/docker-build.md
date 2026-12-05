@@ -42,9 +42,39 @@ This depends on the following actions:
 
 ### `platforms`
 
-**Optional** The platforms to build for, comma-delimited
+**Optional** The platforms to build for, comma-delimited. Any platform but `linux/amd64` builds under QEMU
 
 **Default** `linux/amd64`
+
+### `ref`
+
+**Optional** Git ref to check out and build. Empty checks out the ref of the event. A pull request preview passes the head SHA so the image does not include the merge with the base branch.
+
+### `target`
+
+**Optional** Dockerfile stage to build. Empty builds the last stage.
+
+### `context-artifact`
+
+**Optional** Name of an artifact from this run to download into the build context before the build. Use it for files an earlier job builds or downloads, such as a theme jar or an installer.
+
+### `context-artifact-path`
+
+**Optional** Folder that `context-artifact` is downloaded into.
+
+**Default** `.`
+
+### `attestations`
+
+**Optional** Attach a provenance attestation to the image. Set it to `false` for a consumer that needs a single-manifest image.
+
+**Default** `true`
+
+### `cache-key`
+
+**Optional** Tag of the registry build cache, in the image's own repository. Give a second variant of one image, or pull request builds, their own key so they do not replace the release cache.
+
+**Default** `buildcache`
 
 ### `app-version`
 
@@ -89,6 +119,16 @@ RUN --mount=type=secret,id=npm_token,required=true \
 ### `docker-password`
 
 **Optional** Container registry password or personal access token (if not using GitHub)
+
+## Outputs
+
+### `image-tag`
+
+The image's highest-priority tag.
+
+### `digest`
+
+Digest of the pushed image.
 
 ## Usage
 
