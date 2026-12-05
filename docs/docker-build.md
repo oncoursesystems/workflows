@@ -46,6 +46,10 @@ This depends on the following actions:
 
 **Default** `linux/amd64`
 
+### `app-version`
+
+**Optional** Value of the `APP_VERSION` build arg. Empty uses the image's highest-priority tag.
+
 ### `tag-rules`
 
 **Optional** Defines rules for creating tags
