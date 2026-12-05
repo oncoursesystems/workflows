@@ -58,7 +58,6 @@ jobs:
       DOTNET_NOLOGO: 1
       SOLUTION: ${{ inputs.solution }}
     steps:
-      # A bad tag fails here, before the build and tests run.
       - name: Resolve the package version
         id: version
         if: inputs.version != ''
@@ -78,8 +77,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Self-hosted runners cannot write the default install folder.
-      - uses: actions/setup-dotnet@v6
+      # Self-hosted runners on one VM share a home folder, which setup-dotnet falls back to, so parallel jobs would install
+      # into one folder.
+      - name: Install .NET into the runner's temp folder
+        uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/.dotnet
         with:

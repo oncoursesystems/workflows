@@ -33,7 +33,8 @@ runs:
       shell: bash
       run: echo "found=$(command -v dotnet >/dev/null && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-    - if: steps.sdk.outputs.found == 'false'
+    - name: Install .NET into the runner's temp folder
+      if: steps.sdk.outputs.found == 'false'
       uses: actions/setup-dotnet@v6
       env:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/.dotnet
