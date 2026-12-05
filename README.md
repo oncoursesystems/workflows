@@ -15,7 +15,9 @@ Reusable workflows and composite actions for OnCourse repositories. Call a workf
 - [cert-renewal](.github/workflows/cert-renewal.yml) ([docs](docs/cert-renewal.md)) - Renews a repository's committed local development certificate before it expires and opens a pull request with the new file
 - [docker-build](.github/workflows/docker-build.yml) ([docs](docs/docker-build.md)) - Builds a Docker image and pushes it to a registry
 - [docker-cleanup](.github/workflows/docker-cleanup.yml) ([docs](docs/docker-cleanup.md)) - Deletes untagged images from a GHCR package and keeps every tagged multi-platform image intact
+- [dotnet-ci](.github/workflows/dotnet-ci.yml) ([docs](docs/dotnet-ci.md)) - Restores, builds and tests a .NET solution, and packs it into the nuget-packages artifact for a release
 - [labeler](.github/workflows/labeler.yml) ([docs](docs/labeler.md)) - Labels a pull request by its changed paths with actions/labeler, then with ai-labeler
+- [nuget-push](.github/actions/nuget-push/action.yml) ([docs](docs/nuget-push.md)) - Pushes the nuget-packages artifact to nuget.org with trusted publishing, or to another feed with an API key
 - [pr-preview-notify](.github/workflows/pr-preview-notify.yml) - Waits for ArgoCD to deploy a pull request preview and posts its status on the pull request
 - [risk-tier](.github/actions/risk-tier/action.yml) ([docs](docs/risk-tier.md)) - Classifies a pull request as low, medium, or high risk and publishes the tier as a label and a check
 - [sentry-fix](.github/workflows/sentry-fix.yml) ([docs](docs/sentry-fix.md), [example](examples/sentry-fix.yml)) - Has Claude fix a repository's most frequent production Sentry issues each week, opens a pull request for each confident fix, and resolves the issues in the release that ships them
