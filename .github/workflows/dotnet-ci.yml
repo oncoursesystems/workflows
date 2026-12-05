@@ -1,0 +1,143 @@
+name: dotnet-ci
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job
+        type: string
+        default: ubuntu-latest
+      dotnet-version:
+        description: SDK versions to install, one per line. Leave it empty to use global-json-file
+        type: string
+        default: ''
+      global-json-file:
+        description: Path of the global.json that pins the SDK
+        type: string
+        default: ''
+      solution:
+        description: Solution or project to build. Empty builds the project or solution in the repository root
+        type: string
+        default: ''
+      build-args:
+        description: Extra arguments for dotnet build, such as -warnaserror
+        type: string
+        default: ''
+      test:
+        description: Run dotnet test after the build
+        type: boolean
+        default: true
+      test-args:
+        description: Extra arguments for dotnet test, such as a --filter or --collect
+        type: string
+        default: ''
+      coverage-floor:
+        description: Lowest line coverage, as a percent, that the Cobertura report under TestResults may show. 0 turns the check off
+        type: number
+        default: 0
+      version:
+        description: Package version, or a release tag that starts with v. When set, the job packs the solution and uploads the nuget-packages artifact
+        type: string
+        default: ''
+    outputs:
+      version:
+        description: The package version that the job packed, without a leading v
+        value: ${{ jobs.build.outputs.version }}
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ inputs.runs-on }}
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      DOTNET_NOLOGO: 1
+      SOLUTION: ${{ inputs.solution }}
+    steps:
+      - name: Resolve the package version
+        id: version
+        if: inputs.version != ''
+        env:
+          RAW_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="${RAW_VERSION#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$RAW_VERSION' is not a NuGet version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Self-hosted runners on one VM share a home folder, which setup-dotnet falls back to, so parallel jobs would install
+      # into one folder.
+      - name: Install .NET into the runner's temp folder
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/.dotnet
+        with:
+          dotnet-version: ${{ inputs.dotnet-version }}
+          global-json-file: ${{ inputs.global-json-file }}
+
+      - name: Restore
+        run: dotnet restore $SOLUTION
+
+      - name: Build
+        run: dotnet build $SOLUTION -c Release --no-restore ${{ inputs.build-args }}
+
+      - name: Test
+        if: inputs.test
+        run: dotnet test $SOLUTION -c Release --no-build --results-directory ./TestResults ${{ inputs.test-args }}
+
+      - name: Check the coverage floor
+        if: inputs.test && inputs.coverage-floor > 0
+        env:
+          FLOOR: ${{ inputs.coverage-floor }}
+        run: |
+          set -euo pipefail
+          report=$(find ./TestResults -name coverage.cobertura.xml -print -quit)
+          if [ -z "$report" ]; then
+            echo "::error::No coverage.cobertura.xml under ./TestResults. Collect it with test-args."
+            exit 1
+          fi
+          rate=$(sed -n 's/.*<coverage[^>]*line-rate="\([0-9.]*\)".*/\1/p' "$report" | head -n 1)
+          if [ -z "$rate" ]; then
+            echo "::error::$report has no line-rate."
+            exit 1
+          fi
+          percent=$(awk -v r="$rate" 'BEGIN { printf "%.2f", r * 100 }')
+          echo "Line coverage: **${percent}%** (floor ${FLOOR}%)" >> "$GITHUB_STEP_SUMMARY"
+          if ! awk -v p="$percent" -v f="$FLOOR" 'BEGIN { exit !(p + 0 >= f + 0) }'; then
+            echo "::error::Line coverage ${percent}% is below the ${FLOOR}% floor."
+            exit 1
+          fi
+
+      - name: Upload test results
+        if: always() && inputs.test
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: ./TestResults
+          if-no-files-found: ignore
+
+      - name: Pack
+        if: inputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: dotnet pack $SOLUTION -c Release --no-build -p:PackageVersion="$VERSION" -o ./artifacts
+
+      - name: Upload the packages
+        if: inputs.version != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-packages
+          path: ./artifacts/*.nupkg
+          if-no-files-found: error

@@ -1,0 +1,64 @@
+name: nuget-push
+description: Pushes the nuget-packages artifact of this run to nuget.org with trusted publishing, or to another feed with an API key
+
+inputs:
+  nuget-user:
+    description: >-
+      nuget.org user that created the trusted publishing policy. Required for nuget.org. The job needs the id-token: write
+      permission.
+    default: ''
+  source:
+    description: Feed to push to
+    default: https://api.nuget.org/v3/index.json
+  api-key:
+    description: API key for a feed other than nuget.org, such as the job token for GitHub Packages. Leave it empty for nuget.org
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      shell: bash
+      env:
+        NUGET_USER: ${{ inputs.nuget-user }}
+        API_KEY: ${{ inputs.api-key }}
+      run: |
+        if [ -z "$API_KEY" ] && [ -z "$NUGET_USER" ]; then
+          echo "::error::Set nuget-user to the nuget.org user that created the trusted publishing policy, or set api-key."
+          exit 1
+        fi
+
+    - name: Look for the .NET SDK
+      id: sdk
+      shell: bash
+      run: echo "found=$(command -v dotnet >/dev/null && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+    - name: Install .NET into the runner's temp folder
+      if: steps.sdk.outputs.found == 'false'
+      uses: actions/setup-dotnet@v6
+      env:
+        DOTNET_INSTALL_DIR: ${{ runner.temp }}/.dotnet
+      with:
+        dotnet-version: 10.0.x
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: nuget-packages
+        path: ${{ runner.temp }}/nuget-packages
+
+    # nuget.org matches the policy against the job_workflow_ref claim, which names the workflow file that defines the job.
+    # A job inside a reusable workflow names the reusable's file, so this login only works from the caller's own job.
+    - name: Exchange the OIDC token for a NuGet API key
+      id: login
+      if: inputs.api-key == ''
+      uses: NuGet/login@v1
+      with:
+        user: ${{ inputs.nuget-user }}
+
+    - name: Push
+      shell: bash
+      env:
+        API_KEY: ${{ inputs.api-key || steps.login.outputs.NUGET_API_KEY }}
+        SOURCE: ${{ inputs.source }}
+        PACKAGES: ${{ runner.temp }}/nuget-packages
+      run: dotnet nuget push "$PACKAGES/*.nupkg" --api-key "$API_KEY" --source "$SOURCE" --skip-duplicate
