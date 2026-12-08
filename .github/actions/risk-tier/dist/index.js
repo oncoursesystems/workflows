@@ -53810,6 +53810,7 @@ async function fetchPullRequest(octokit, repo, number4) {
     baseRef: pr.base.ref,
     defaultBranch: pr.base.repo.default_branch,
     headSha: pr.head.sha,
+    headRef: pr.head.ref,
     draft: pr.draft ?? false,
     files: files.map((file2) => ({
       path: file2.filename,

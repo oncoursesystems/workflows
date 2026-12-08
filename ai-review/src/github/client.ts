@@ -49,6 +49,7 @@ export async function fetchPullRequest(octokit: Octokit, repo: RepoRef, number: 
         baseRef: pr.base.ref,
         defaultBranch: pr.base.repo.default_branch,
         headSha: pr.head.sha,
+        headRef: pr.head.ref,
         draft: pr.draft ?? false,
         files: files.map((file): ChangedFile => ({
             path: file.filename,

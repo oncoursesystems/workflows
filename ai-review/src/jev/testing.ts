@@ -12,6 +12,7 @@ export const pr = (files: ChangedFile[]): PullRequest => ({
     baseRef: 'master',
     defaultBranch: 'master',
     headSha: 'abc',
+    headRef: 'feature',
     draft: false,
     files,
 });

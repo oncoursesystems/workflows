@@ -4,6 +4,8 @@ The `ai-review` action is located at [.github/actions/ai-review/action.yml](/onc
 
 The action reviews a pull request with Claude and posts the findings that survive an adversarial check. Its `ai-review` check always concludes `neutral`, so it blocks nothing.
 
+The action skips a pull request whose branch starts with `renovate/` or `dependabot/`. [renovate-review](renovate-review.md) reviews the Renovate pull requests, and Dependabot runs cannot read the secrets. A caller workflow needs no filter of its own for them.
+
 ## How a review runs
 
 1. The pull request's `risk:` label picks the bug finders. Without a label the tier is medium. On a `pull_request` event, the action first waits up to 5 minutes for the `risk-tier` check on the head commit, because risk-tier runs on the same push and may change the label. If the check has not finished by then, the review uses the label as it is and says so in the summary.
