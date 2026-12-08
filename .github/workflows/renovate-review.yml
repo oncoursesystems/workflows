@@ -1,0 +1,210 @@
+name: renovate-review
+
+on:
+  workflow_call:
+    inputs:
+      repositories:
+        description: JSON array of the repository names to review, such as the runner/repositories.json of renovate-config
+        type: string
+        required: true
+      owner:
+        description: Owner of the reviewed repositories. Empty uses the owner of the calling repository
+        type: string
+        default: ''
+      allowed-domains:
+        description: Domains Claude may fetch pages from, separated by commas, spaces or new lines. Empty allows none
+        type: string
+        default: ''
+      limit:
+        description: Most pull requests to review in one run
+        type: string
+        default: '10'
+      only:
+        description: Pull requests to review now, as owner/repo#number, even when already reviewed
+        type: string
+        default: ''
+      dry-run:
+        description: Review and write the comments to the job summary, and post nothing. A dry run saves no state, so it reviews the same pull requests again every run
+        type: boolean
+        default: false
+      runs-on:
+        description: Runner label for every job
+        type: string
+        default: linux
+      bot-client-id:
+        description: Client ID of the GitHub App that reads the repositories and posts the reviews
+        type: string
+        required: true
+      jev-model:
+        description: Jev model ID
+        type: string
+        default: jev-1.14.0
+      anthropic-federation-rule-id:
+        type: string
+        default: ''
+      anthropic-organization-id:
+        type: string
+        default: ''
+      anthropic-service-account-id:
+        type: string
+        default: ''
+      anthropic-workspace-id:
+        type: string
+        default: ''
+      api-only:
+        description: Skip the Claude subscription and run the reviews on the API
+        type: boolean
+        default: false
+    secrets:
+      claude-code-oauth-token:
+        required: true
+      typesafe-api-key:
+        required: true
+      bot-app-private-key:
+        required: true
+
+permissions: {}
+
+jobs:
+  plan:
+    runs-on: ${{ inputs.runs-on }}
+    permissions:
+      actions: read
+    outputs:
+      items: ${{ steps.plan.outputs.items }}
+      count: ${{ steps.plan.outputs.count }}
+      plan-sha256: ${{ steps.plan.outputs.plan-sha256 }}
+    steps:
+      - name: Create the read token
+        id: read
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ inputs.bot-client-id }}
+          private-key: ${{ secrets.bot-app-private-key }}
+          owner: ${{ inputs.owner || github.repository_owner }}
+          repositories: ${{ join(fromJSON(inputs.repositories), ',') }}
+          permission-actions: read
+          permission-checks: read
+          permission-contents: read
+          permission-issues: read
+          permission-pull-requests: read
+          permission-statuses: read
+
+      - name: Plan the reviews
+        id: plan
+        uses: oncoursesystems/workflows/.github/actions/renovate-review-plan@main
+        with:
+          github-token: ${{ steps.read.outputs.token }}
+          artifacts-token: ${{ github.token }}
+          owner: ${{ inputs.owner || github.repository_owner }}
+          repositories: ${{ inputs.repositories }}
+          limit: ${{ inputs.limit }}
+          only: ${{ inputs.only }}
+          dry-run: ${{ inputs.dry-run }}
+          plan-dir: ${{ runner.temp }}/renovate-review-plan
+
+      - name: Keep the plan for the review and publish jobs
+        if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: renovate-review-plan
+          path: ${{ runner.temp }}/renovate-review-plan/plan.json
+          if-no-files-found: error
+          retention-days: 14
+
+  review:
+    needs: plan
+    if: needs.plan.outputs.count != '' && needs.plan.outputs.count != '0'
+    name: review ${{ matrix.item.id }}
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 45
+    permissions:
+      id-token: write
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        item: ${{ fromJSON(needs.plan.outputs.items) }}
+    steps:
+      - name: Create the checkout token
+        id: checkout-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ inputs.bot-client-id }}
+          private-key: ${{ secrets.bot-app-private-key }}
+          owner: ${{ inputs.owner || github.repository_owner }}
+          repositories: ${{ matrix.item.repository }}
+          permission-contents: read
+
+      - name: Check out the pull request head
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.owner || github.repository_owner }}/${{ matrix.item.repository }}
+          ref: ${{ matrix.item.sha }}
+          token: ${{ steps.checkout-token.outputs.token }}
+          fetch-depth: 50
+          persist-credentials: false
+
+      - name: Download the plan
+        uses: actions/download-artifact@v8
+        with:
+          name: renovate-review-plan
+          path: ${{ runner.temp }}/renovate-review-plan
+
+      - name: Review the pull request
+        uses: oncoursesystems/workflows/.github/actions/renovate-review-run@main
+        with:
+          plan-file: ${{ runner.temp }}/renovate-review-plan/plan.json
+          plan-sha256: ${{ needs.plan.outputs.plan-sha256 }}
+          item-id: ${{ matrix.item.id }}
+          out-dir: ${{ runner.temp }}/renovate-review
+          typesafe-api-key: ${{ secrets.typesafe-api-key }}
+          jev-model: ${{ inputs.jev-model }}
+          allowed-domains: ${{ inputs.allowed-domains }}
+          claude-code-oauth-token: ${{ secrets.claude-code-oauth-token }}
+          anthropic-federation-rule-id: ${{ inputs.anthropic-federation-rule-id }}
+          anthropic-organization-id: ${{ inputs.anthropic-organization-id }}
+          anthropic-service-account-id: ${{ inputs.anthropic-service-account-id }}
+          anthropic-workspace-id: ${{ inputs.anthropic-workspace-id }}
+          api-only: ${{ inputs.api-only }}
+
+      - name: Keep the review record
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: renovate-review-result-${{ matrix.item.slug }}
+          path: ${{ runner.temp }}/renovate-review
+          if-no-files-found: ignore
+          retention-days: 90
+
+  publish:
+    needs: [plan, review]
+    if: ${{ !cancelled() && needs.plan.outputs.count != '' && needs.plan.outputs.count != '0' }}
+    runs-on: ${{ inputs.runs-on }}
+    permissions: {}
+    steps:
+      - name: Download the plan
+        uses: actions/download-artifact@v8
+        with:
+          name: renovate-review-plan
+          path: ${{ runner.temp }}/renovate-review-plan
+
+      - name: Download the review results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: renovate-review-result-*
+          path: ${{ runner.temp }}/renovate-review
+          # A pattern that matches one artifact extracts it without its folder, so each artifact carries its own.
+          merge-multiple: true
+
+      - name: Publish the reviews
+        uses: oncoursesystems/workflows/.github/actions/renovate-review-publish@main
+        with:
+          plan-file: ${{ runner.temp }}/renovate-review-plan/plan.json
+          plan-sha256: ${{ needs.plan.outputs.plan-sha256 }}
+          results-dir: ${{ runner.temp }}/renovate-review
+          bot-client-id: ${{ inputs.bot-client-id }}
+          bot-app-private-key: ${{ secrets.bot-app-private-key }}
+          owner: ${{ inputs.owner || github.repository_owner }}
+          repositories: ${{ join(fromJSON(inputs.repositories), ',') }}
+          dry-run: ${{ inputs.dry-run }}
