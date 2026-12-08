@@ -8,6 +8,8 @@ on:
       - ".github/actions/ai-labeler/**"
       - ".github/actions/sentry-fix-*/**"
       - ".github/workflows/sentry-fix.yml"
+      - ".github/actions/renovate-review-*/**"
+      - ".github/workflows/renovate-review.yml"
       - ".github/workflows/ai-review-ci.yml"
   push:
     branches: [main]
@@ -17,6 +19,8 @@ on:
       - ".github/actions/ai-labeler/**"
       - ".github/actions/sentry-fix-*/**"
       - ".github/workflows/sentry-fix.yml"
+      - ".github/actions/renovate-review-*/**"
+      - ".github/workflows/renovate-review.yml"
       - ".github/workflows/ai-review-ci.yml"
 
 permissions:

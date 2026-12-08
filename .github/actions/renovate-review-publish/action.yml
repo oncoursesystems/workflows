@@ -1,0 +1,66 @@
+name: Renovate review publish
+description: >
+  Post each review as a summary comment and a neutral renovate-review check on its pull request, with the bot token.
+  On a dry run it writes the comments to the job summary instead. It runs no repository code.
+
+inputs:
+  plan-file:
+    description: The plan file from the renovate-review-plan artifact.
+    required: true
+  plan-sha256:
+    description: SHA-256 of the plan file, from the renovate-review-plan output.
+    required: true
+  results-dir:
+    description: Directory with a renovate-review-result-<slug> folder per review.
+    required: true
+  bot-client-id:
+    description: Client ID of the GitHub App that posts the comments and checks.
+    required: true
+  bot-app-private-key:
+    description: Private key of that GitHub App.
+    required: true
+  owner:
+    description: Owner of the reviewed repositories.
+    required: true
+  repositories:
+    description: Names of the reviewed repositories, separated by commas.
+    required: true
+  dry-run:
+    description: Write the comments to the job summary and post nothing.
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Create the bot token
+      id: bot
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ inputs.bot-client-id }}
+        private-key: ${{ inputs.bot-app-private-key }}
+        owner: ${{ inputs.owner }}
+        repositories: ${{ inputs.repositories }}
+        permission-pull-requests: write
+        permission-issues: write
+        permission-checks: write
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+
+    - name: Install renovate-review
+      shell: bash
+      working-directory: ${{ github.action_path }}/../../../ai-review
+      run: npm ci --omit=dev --no-audit --no-fund
+
+    - name: Publish the reviews
+      shell: bash
+      env:
+        INPUT_COMMAND: publish
+        INPUT_PLAN-FILE: ${{ inputs.plan-file }}
+        INPUT_PLAN-SHA256: ${{ inputs.plan-sha256 }}
+        INPUT_RESULTS-DIR: ${{ inputs.results-dir }}
+        INPUT_BOT-TOKEN: ${{ steps.bot.outputs.token }}
+        INPUT_DRY-RUN: ${{ inputs.dry-run }}
+      run: node --experimental-strip-types --no-warnings=ExperimentalWarning "${{ github.action_path }}/../../../ai-review/src/deps/action.ts"

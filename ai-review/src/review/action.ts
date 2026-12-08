@@ -10,25 +10,8 @@ import { recordName, reviewRecord, type RecordedOutcome } from './record.ts';
 import { renderAgentLog } from './report.ts';
 import { ReviewFailedError } from './review.ts';
 import { runReview, startsOver } from './run.ts';
+import { apiToken, readFederation } from './federation.ts';
 import { canStartOver, startOverRequest, untick, type StartOverRequest } from './start-over.ts';
-import { ANTHROPIC_AUDIENCE, exchangeIdentityToken, type Federation } from './wif.ts';
-
-function readFederation(): Federation | undefined {
-    const federation = {
-        ruleId: core.getInput('anthropic-federation-rule-id'),
-        organizationId: core.getInput('anthropic-organization-id'),
-        serviceAccountId: core.getInput('anthropic-service-account-id'),
-        workspaceId: core.getInput('anthropic-workspace-id'),
-    };
-    return Object.values(federation).every((value) => value !== '') ? federation : undefined;
-}
-
-async function apiToken(federation: Federation): Promise<string> {
-    const token = await exchangeIdentityToken(federation, await core.getIDToken(ANTHROPIC_AUDIENCE));
-    core.setSecret(token);
-    core.info('Switched to the Claude API through workload identity federation.');
-    return token;
-}
 
 async function acceptStartOver(octokit: Octokit, checksOctokit: Octokit): Promise<StartOverRequest | undefined> {
     const request = startOverRequest(context.payload);

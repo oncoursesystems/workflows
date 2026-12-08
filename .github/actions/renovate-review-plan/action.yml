@@ -1,0 +1,72 @@
+name: Renovate review plan
+description: >
+  Find the open Renovate pull requests that need a review, from their CI state, the last review and Renovate's run
+  report, and write them to a plan file for the review jobs. Writes nothing to GitHub.
+
+inputs:
+  github-token:
+    description: Token that reads pull requests, checks, comments and job logs in the reviewed repositories.
+    required: true
+  artifacts-token:
+    description: Token that reads the renovate-report-<repository> artifacts of the calling repository.
+    required: true
+  owner:
+    description: Owner of the reviewed repositories. Empty uses the owner of the calling repository.
+    required: false
+    default: ''
+  repositories:
+    description: JSON array of the repository names to review.
+    required: true
+  limit:
+    description: Most pull requests to review in one run. The rest wait for the next run.
+    required: false
+    default: '10'
+  only:
+    description: Pull requests to review now, as owner/repo#number separated by commas or spaces. They are reviewed even when already reviewed or when CI is still running.
+    required: false
+    default: ''
+  dry-run:
+    description: Marks the plan summary as a dry run. The publish action decides what a dry run posts.
+    required: false
+    default: 'false'
+  plan-dir:
+    description: Directory the plan file is written to, for the workflow to upload as an artifact.
+    required: true
+
+outputs:
+  items:
+    description: JSON array of the id, slug, repository and head commit of each planned pull request, for the review matrix.
+    value: ${{ steps.plan.outputs.items }}
+  count:
+    description: Number of planned pull requests.
+    value: ${{ steps.plan.outputs.count }}
+  plan-sha256:
+    description: SHA-256 of the plan file, which the review and publish jobs check before they trust it.
+    value: ${{ steps.plan.outputs.plan-sha256 }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+
+    - name: Install renovate-review
+      shell: bash
+      working-directory: ${{ github.action_path }}/../../../ai-review
+      run: npm ci --omit=dev --no-audit --no-fund
+
+    - name: Plan the reviews
+      id: plan
+      shell: bash
+      env:
+        INPUT_COMMAND: plan
+        INPUT_GITHUB-TOKEN: ${{ inputs.github-token }}
+        INPUT_ARTIFACTS-TOKEN: ${{ inputs.artifacts-token }}
+        INPUT_OWNER: ${{ inputs.owner }}
+        INPUT_REPOSITORIES: ${{ inputs.repositories }}
+        INPUT_LIMIT: ${{ inputs.limit }}
+        INPUT_ONLY: ${{ inputs.only }}
+        INPUT_DRY-RUN: ${{ inputs.dry-run }}
+        INPUT_PLAN-DIR: ${{ inputs.plan-dir }}
+      run: node --experimental-strip-types --no-warnings=ExperimentalWarning "${{ github.action_path }}/../../../ai-review/src/deps/action.ts"
