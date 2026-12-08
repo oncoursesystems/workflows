@@ -16,6 +16,7 @@ export type PullRequest = {
     baseRef: string;
     defaultBranch: string;
     headSha: string;
+    headRef: string;
     draft: boolean;
     files: ChangedFile[];
 };

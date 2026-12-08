@@ -36,6 +36,7 @@ export type Scope = { kind: 'full'; reason?: string } | { kind: 'since'; fromSha
 
 export type RunOutcome =
     | { kind: 'draft' }
+    | { kind: 'dependency-update'; branch: string }
     | { kind: 'up-to-date'; sha: string }
     | { kind: 'round-limit'; state: ReviewState }
     | {
@@ -49,6 +50,11 @@ export type RunOutcome =
           summary: string;
       }
     | { kind: 'failed'; pr: PullRequest; scope: string; state: ReviewState; tier: Tier; error: ReviewFailedError };
+
+// Renovate pull requests get renovate-review instead, and Dependabot runs cannot read the secrets.
+export const DEPENDENCY_BRANCH_PREFIXES = ['renovate/', 'dependabot/'] as const;
+
+export const isDependencyUpdate = (headRef: string): boolean => DEPENDENCY_BRANCH_PREFIXES.some((prefix) => headRef.startsWith(prefix));
 
 export const startsOver = (eventName: string, startOverInput: string): boolean =>
     eventName === 'workflow_dispatch' && startOverInput !== 'false';
@@ -75,6 +81,7 @@ export async function runReview(options: RunOptions): Promise<RunOutcome> {
     const { octokit, repo, number } = options;
     const pr = await fetchPullRequest(octokit, repo, number);
     if (pr.draft) return { kind: 'draft' };
+    if (isDependencyUpdate(pr.headRef)) return { kind: 'dependency-update', branch: pr.headRef };
 
     const existing: Summary | undefined = await findSummary(octokit, repo, number);
     const tierSettled = options.awaitRiskTier ? await waitForRiskTier(options.checksOctokit, repo, pr.headSha) : true;
