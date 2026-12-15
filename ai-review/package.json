@@ -33,6 +33,6 @@
     "@types/picomatch": "4.0.3",
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   }
 }
