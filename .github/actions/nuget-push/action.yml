@@ -35,13 +35,13 @@ runs:
 
     - name: Install .NET into the runner's temp folder
       if: steps.sdk.outputs.found == 'false'
-      uses: actions/setup-dotnet@v6
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
       env:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/.dotnet
       with:
         dotnet-version: 10.0.x
 
-    - uses: actions/download-artifact@v8
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       with:
         name: nuget-packages
         path: ${{ runner.temp }}/nuget-packages
@@ -51,7 +51,7 @@ runs:
     - name: Exchange the OIDC token for a NuGet API key
       id: login
       if: inputs.api-key == ''
-      uses: NuGet/login@v1
+      uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
       with:
         user: ${{ inputs.nuget-user }}
 

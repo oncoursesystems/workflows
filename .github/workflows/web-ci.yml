@@ -53,12 +53,12 @@ jobs:
     runs-on: ${{ inputs.runs-on }}
     steps:
       - name: ⬇️ Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: ${{ inputs.sparse-checkout }}
 
       - name: ⚙️ Setup NodeJS
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: ${{ inputs.bun-version }}
 
@@ -74,7 +74,7 @@ jobs:
       - name: 🏦 Cache dependencies
         id: cache-bun
         if: steps.warm-bun.outputs.warm != 'true'
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.bun/install/cache
           key: ${{ runner.os }}-bun-${{ hashFiles(format('{0}/bun.lock', inputs.nodejs-project-path)) }}
@@ -120,7 +120,7 @@ jobs:
       DOTNET_CLI_HOME: "/tmp"
     steps:
       - name: ⬇️ Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: ${{ inputs.sparse-checkout }}
 
@@ -136,7 +136,7 @@ jobs:
           done
 
       - name: ⚙️ Setup Dotnet
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: ${{ inputs.dotnet-version }}
           cache: ${{ steps.warm-nuget.outputs.warm != 'true' }}
@@ -160,7 +160,7 @@ jobs:
     runs-on: ${{ inputs.runs-on-windows }}
     steps:
       - name: ⬇️ Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: ${{ inputs.sparse-checkout }}
 
@@ -169,15 +169,15 @@ jobs:
       # real .NET SDK on PATH, not through Visual Studio Build Tools, and the
       # version has to satisfy global.json or the resolve fails outright.
       - name: ⚙️ Setup Dotnet
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
 
       - name: ⚙️ Setup MSBuild
-        uses: microsoft/setup-msbuild@v3
+        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
 
       - name: ⚙️ Setup Nuget
-        uses: nuget/setup-nuget@v4
+        uses: nuget/setup-nuget@fd55a6f3b34392fa83fde1454582407d8c714123 # v4
 
       - name: 📦 Restore packages
         working-directory: ${{ inputs.dotnet-framework-project-path }}

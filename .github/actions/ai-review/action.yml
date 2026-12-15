@@ -51,12 +51,12 @@ runs:
     - name: Create the bot token
       id: bot
       if: inputs.bot-client-id != '' && inputs.bot-app-private-key != ''
-      uses: actions/create-github-app-token@v3
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
       with:
         client-id: ${{ inputs.bot-client-id }}
         private-key: ${{ inputs.bot-app-private-key }}
 
-    - uses: actions/setup-node@v6
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
       with:
         node-version: 24
 
@@ -83,7 +83,7 @@ runs:
 
     - name: Keep the review record
       if: ${{ !cancelled() && steps.review.outputs.record != '' }}
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: ${{ steps.review.outputs.record-name }}
         path: ${{ steps.review.outputs.record }}
