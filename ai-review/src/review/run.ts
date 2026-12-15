@@ -66,8 +66,10 @@ export function describeScope(scope: Scope): string {
 
 async function chooseScope(options: RunOptions, pr: PullRequest, previous: ReviewState | undefined, reason?: string): Promise<Scope> {
     if (previous === undefined) return reason === undefined ? { kind: 'full' } : { kind: 'full', reason };
-    const files = await filesSince(options.octokit, options.repo, previous.reviewedSha, pr.headSha);
-    return files === undefined ? { kind: 'full' } : { kind: 'since', fromSha: previous.reviewedSha, files };
+    const changed = await filesSince(options.octokit, options.repo, previous.reviewedSha, pr.headSha);
+    if (changed === undefined) return { kind: 'full' };
+    const ownPaths = new Set(pr.files.map((file) => file.path));
+    return { kind: 'since', fromSha: previous.reviewedSha, files: changed.filter((file) => ownPaths.has(file.path)) };
 }
 
 function splitInline(findings: readonly ReviewedFinding[], pr: PullRequest) {
@@ -95,6 +97,7 @@ export async function runReview(options: RunOptions): Promise<RunOutcome> {
 
     const { previous } = plan;
     const scope = await chooseScope(options, pr, previous, plan.restartReason);
+    if (scope.kind === 'since' && scope.files.length === 0) return { kind: 'up-to-date', sha: pr.headSha };
     const state: ReviewState = { reviewedSha: pr.headSha, round: (previous?.round ?? 0) + 1, tier };
     const notes = tierSettled
         ? []
