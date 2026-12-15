@@ -29,7 +29,7 @@ The action skips a pull request whose branch starts with `renovate/` or `dependa
     - Each review comment asks the developer to react 👍 if the finding is a real problem or 👎 if it is wrong.
     - The run uploads a review record, a JSON artifact named `ai-review-<number>-round-<round>-<sha>`, kept for 90 days. It holds every candidate the reviewers saw, with their votes and reasons, where it was posted, and each agent's turns, tool calls, cost and time. A review that fails uploads one too, named with `-failed` at the end, with its `error` and the agents that ran before it failed. The `outcome` field says which kind a record is.
 
-The summary comment keeps the reviewed commit, the round and the tier. A later push reviews only the changes since that commit, at the current tier. After 3 rounds the review stops. If the tier has risen since the last review, the next run reviews the whole pull request again at the new tier as round 1, even after round 3. A tier that drops does not restart the review.
+The summary comment keeps the reviewed commit, the round and the tier. A later push reviews only the changes since that commit, at the current tier, and only in files that the pull request itself changes. Merging the base branch into the pull request does not add its files to the review, and a push that changes none of the pull request's files does not start a round. GitHub compares at most 300 files, so a push that reaches that limit gets a review of the whole pull request. After 3 rounds the review stops. If the tier has risen since the last review, the next run reviews the whole pull request again at the new tier as round 1, even after round 3. A tier that drops does not restart the review.
 
 ## Start over
 

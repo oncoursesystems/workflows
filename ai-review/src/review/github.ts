@@ -45,10 +45,13 @@ export async function findSummary(octokit: Octokit, repo: RepoRef, number: numbe
     return found?.body === undefined ? undefined : { id: found.id, body: found.body };
 }
 
+const COMPARE_FILE_LIMIT = 300;
+
 export async function filesSince(octokit: Octokit, repo: RepoRef, fromSha: string, toSha: string): Promise<ChangedFile[] | undefined> {
     try {
         const { data } = await octokit.rest.repos.compareCommitsWithBasehead({ ...repo, basehead: `${fromSha}...${toSha}` });
         if (data.status === 'diverged' || data.status === 'behind') return undefined;
+        if ((data.files?.length ?? 0) >= COMPARE_FILE_LIMIT) return undefined;
         return (data.files ?? []).map((file) => ({
             path: file.filename,
             ...(file.previous_filename === undefined ? {} : { previousPath: file.previous_filename }),
