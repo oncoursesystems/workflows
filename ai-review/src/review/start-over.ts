@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { status, type Octokit, type RepoRef } from '../github/client.ts';
 import { SUMMARY_MARKER } from './state.ts';
 
 export const START_OVER_TASK = 'Start the AI review over from round 1';
@@ -25,15 +24,3 @@ export function startOverRequest(payload: unknown): StartOverRequest | undefined
 }
 
 export const untick = (body: string): string => body.replace(TICKED, START_OVER_BOX);
-
-const WRITE_ROLES = new Set(['admin', 'maintain', 'write']);
-
-export async function canStartOver(octokit: Octokit, repo: RepoRef, username: string): Promise<boolean> {
-    try {
-        const { data } = await octokit.rest.repos.getCollaboratorPermissionLevel({ ...repo, username });
-        return WRITE_ROLES.has(data.role_name) || WRITE_ROLES.has(data.permission);
-    } catch (error) {
-        if (status(error) === 404) return false;
-        throw error;
-    }
-}

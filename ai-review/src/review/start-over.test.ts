@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Octokit } from '../github/client.ts';
 import { renderFailed, renderRoundLimit, renderSummary } from './report.ts';
-import { canStartOver, START_OVER_BOX, startOverRequest, untick } from './start-over.ts';
+import { START_OVER_BOX, startOverRequest, untick } from './start-over.ts';
 
 const state = { reviewedSha: 'abcdef1234567890', round: 3 };
 const summary = renderSummary({
@@ -50,25 +49,5 @@ describe('the start-over box', () => {
         ['a bot ticked it', { sender: { login: 'oc-bot-ross[bot]', type: 'Bot' } }],
     ])('does nothing when %s', (_, overrides) => {
         expect(startOverRequest(edit(overrides))).toBeUndefined();
-    });
-});
-
-describe('canStartOver', () => {
-    const octokit = (answer: () => Promise<unknown>) =>
-        ({ rest: { repos: { getCollaboratorPermissionLevel: answer } } }) as unknown as Octokit;
-    const repo = { owner: 'o', repo: 'r' };
-    const level = (permission: string, role_name: string) => octokit(async () => ({ data: { permission, role_name } }));
-
-    it('lets a person who can write to the repository start over', async () => {
-        expect(await canStartOver(level('write', 'write'), repo, 'dev')).toBe(true);
-        expect(await canStartOver(level('write', 'maintain'), repo, 'dev')).toBe(true);
-        expect(await canStartOver(level('admin', 'admin'), repo, 'dev')).toBe(true);
-    });
-
-    it('refuses a person who can only read or triage', async () => {
-        expect(await canStartOver(level('read', 'triage'), repo, 'dev')).toBe(false);
-        expect(await canStartOver(level('read', 'read'), repo, 'dev')).toBe(false);
-        expect(await canStartOver(octokit(() => Promise.reject(Object.assign(new Error('Not Found'), { status: 404 }))), repo, 'x'))
-            .toBe(false);
     });
 });

@@ -6,6 +6,8 @@ on:
       - "ai-review/**"
       - ".github/actions/risk-tier/**"
       - ".github/actions/ai-labeler/**"
+      - ".github/actions/approval-policy/**"
+      - ".github/actions/ci-required/**"
       - ".github/actions/sentry-fix-*/**"
       - ".github/workflows/sentry-fix.yml"
       - ".github/actions/renovate-review-*/**"
@@ -17,6 +19,8 @@ on:
       - "ai-review/**"
       - ".github/actions/risk-tier/**"
       - ".github/actions/ai-labeler/**"
+      - ".github/actions/approval-policy/**"
+      - ".github/actions/ci-required/**"
       - ".github/actions/sentry-fix-*/**"
       - ".github/workflows/sentry-fix.yml"
       - ".github/actions/renovate-review-*/**"
@@ -57,5 +61,6 @@ jobs:
 
       - name: Check the committed bundle is current
         run: |
-          git add --intent-to-add -- ../.github/actions/risk-tier/dist ../.github/actions/ai-labeler/dist
-          git diff --exit-code -- ../.github/actions/risk-tier/dist ../.github/actions/ai-labeler/dist
+          bundles=(../.github/actions/{risk-tier,ai-labeler,approval-policy,ci-required}/dist)
+          git add --intent-to-add -- "${bundles[@]}"
+          git diff --exit-code -- "${bundles[@]}"

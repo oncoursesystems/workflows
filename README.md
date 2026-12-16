@@ -12,7 +12,9 @@ Reusable workflows and composite actions for OnCourse repositories. Call a workf
 
 - [ai-labeler](.github/actions/ai-labeler/action.yml) ([docs](docs/ai-labeler.md)) - Labels a pull request with the labels a repository defines, each added or removed by Jev's answer to one yes or no question
 - [ai-review](.github/actions/ai-review/action.yml) ([docs](docs/ai-review.md)) - Reviews a pull request with Claude bug finders sized by its risk tier and posts the findings that three reviewers confirm
+- [approval-policy](.github/actions/approval-policy/action.yml) ([docs](docs/approval-policy.md)) - Reports whether a pull request has the approvals its risk tier needs
 - [cert-renewal](.github/workflows/cert-renewal.yml) ([docs](docs/cert-renewal.md)) - Renews a repository's committed local development certificate before it expires and opens a pull request with the new file
+- [ci-required](.github/actions/ci-required/action.yml) ([docs](docs/ci-required.md)) - Reports one result for all the builds that ran on a pull request
 - [docker-build](.github/workflows/docker-build.yml) ([docs](docs/docker-build.md)) - Builds a Docker image and pushes it to a registry
 - [docker-cleanup](.github/workflows/docker-cleanup.yml) ([docs](docs/docker-cleanup.md)) - Deletes untagged images from a GHCR package and keeps every tagged multi-platform image intact
 - [dotnet-ci](.github/workflows/dotnet-ci.yml) ([docs](docs/dotnet-ci.md)) - Restores, builds and tests a .NET solution, and packs it into the nuget-packages artifact for a release

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as core from '@actions/core';
 import { context, getOctokit } from '@actions/github';
-import { fetchPullRequest, parsePullRequestNumber, type Octokit } from '../github/client.ts';
+import { fetchPullRequest, hasWriteAccess, parsePullRequestNumber, type Octokit } from '../github/client.ts';
 import { runAgent, runAgentWithApiFallback, UsageLimitError } from './agent.ts';
 import { postCheck } from './github.ts';
 import { recordName, reviewRecord, type RecordedOutcome } from './record.ts';
@@ -11,7 +11,7 @@ import { renderAgentLog } from './report.ts';
 import { ReviewFailedError } from './review.ts';
 import { runReview, startsOver } from './run.ts';
 import { apiToken, readFederation } from './federation.ts';
-import { canStartOver, startOverRequest, untick, type StartOverRequest } from './start-over.ts';
+import { startOverRequest, untick, type StartOverRequest } from './start-over.ts';
 
 async function acceptStartOver(octokit: Octokit, checksOctokit: Octokit): Promise<StartOverRequest | undefined> {
     const request = startOverRequest(context.payload);
@@ -20,7 +20,7 @@ async function acceptStartOver(octokit: Octokit, checksOctokit: Octokit): Promis
         return undefined;
     }
     await octokit.rest.issues.updateComment({ ...context.repo, comment_id: request.commentId, body: untick(request.body) });
-    if (!(await canStartOver(checksOctokit, context.repo, request.sender))) {
+    if (!(await hasWriteAccess(checksOctokit, context.repo, request.sender))) {
         core.notice(`${request.sender} ticked the start-over box but cannot write to the repository, so the review did not start over.`);
         return undefined;
     }
