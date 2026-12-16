@@ -25,3 +25,7 @@ Reusable workflows and composite actions for OnCourse repositories. Call a workf
 - [risk-tier](.github/actions/risk-tier/action.yml) ([docs](docs/risk-tier.md)) - Classifies a pull request as low, medium, or high risk and publishes the tier as a label and a check
 - [sentry-fix](.github/workflows/sentry-fix.yml) ([docs](docs/sentry-fix.md), [example](examples/sentry-fix.yml)) - Has Claude fix a repository's most frequent production Sentry issues each week, opens a pull request for each confident fix, and resolves the issues in the release that ships them
 - [web-ci](.github/workflows/web-ci.yml) ([docs](docs/web-ci.md)) - Manages building of a web application during the development lifecycle
+
+## Tools
+
+- [crosswalk-suggestions](docs/crosswalk-suggestions.md) - Suggests which current education standard replaces each retired one, for a person to review

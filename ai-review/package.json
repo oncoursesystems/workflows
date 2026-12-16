@@ -20,7 +20,8 @@
     "labels": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/labels/cli.ts",
     "review": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/review/cli.ts",
     "sentry": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/sentry/cli.ts",
-    "deps": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/deps/cli.ts"
+    "deps": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/deps/cli.ts",
+    "crosswalk": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/crosswalk/cli.ts"
   },
   "dependencies": {
     "@actions/core": "3.0.1",
