@@ -37,7 +37,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   actions: read
@@ -55,6 +55,8 @@ jobs:
             ai-review
             risk-tier
 ```
+
+Keep `cancel-in-progress` set to `false`. With `true`, a build that finishes while the pull request's own run waits for a runner cancels that run, and the pull request keeps a failed check.
 
 GitHub runs a `workflow_run` workflow only from the default branch, so that trigger starts to work after the workflow file merges.
 
