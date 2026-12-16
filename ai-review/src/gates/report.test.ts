@@ -16,7 +16,7 @@ describe('approvalOutput', () => {
         ['Would pass', verdict([owner, { kind: 'met', by: 'a' }])],
         ['Would wait for a developer to approve', verdict([{ kind: 'any-dev' }, { kind: 'waiting' }])],
         ['Would wait for an owner to approve', verdict([owner, { kind: 'waiting' }])],
-        ['Would block: the author is the only owner', verdict([owner, { kind: 'waiting' }], [owner, { kind: 'no-other-owner' }])],
+        ['Would wait for a developer to approve', verdict([{ kind: 'author-owned', paths: ['1'] }, { kind: 'waiting' }])],
     ])('is titled "%s"', (title, input) => {
         expect(approvalOutput(input).title).toBe(title);
     });
@@ -25,6 +25,11 @@ describe('approvalOutput', () => {
         expect(approvalOutput(verdict([owner, { kind: 'waiting' }])).summary).toContain(
             '| An owner (`a` or `b`) of `1`, `2`, `3`, `4`, `5` and 2 more | Waiting |',
         );
+    });
+
+    it('says when any developer can approve because the author is the only owner', () => {
+        const output = approvalOutput(verdict([{ kind: 'author-owned', paths: ['1'] }, { kind: 'waiting' }]));
+        expect(output.summary).toContain('| One developer, because the author is the only owner of `1` | Waiting |');
     });
 });
 

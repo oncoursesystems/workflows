@@ -5,9 +5,12 @@ import { ownersOf, type OwnerRule } from './codeowners.ts';
 
 export type Review = { login: string; isBot: boolean; state: string };
 
-export type Need = { kind: 'any-dev' } | { kind: 'owner'; owners: string[]; paths: string[] };
+export type Need =
+    | { kind: 'any-dev' }
+    | { kind: 'owner'; owners: string[]; paths: string[] }
+    | { kind: 'author-owned'; paths: string[] };
 
-export type NeedStatus = { kind: 'met'; by: string } | { kind: 'waiting' } | { kind: 'no-other-owner' };
+export type NeedStatus = { kind: 'met'; by: string } | { kind: 'waiting' };
 
 export type Verdict = { tier: Tier; needs: { need: Need; status: NeedStatus }[] };
 
@@ -37,21 +40,24 @@ export function approversIn(reviews: readonly Review[], author: string): string[
 
 const pathsOf = (file: ChangedFile): string[] => (file.previousPath === undefined ? [file.path] : [file.path, file.previousPath]);
 
-function ownerNeeds({ files, policy, ownerRules }: ApprovalInput): Need[] {
+function ownerNeeds({ author, files, policy, ownerRules }: ApprovalInput): Need[] {
     const isHigh = globMatcher(policy.minimumRisk.high ?? []);
     const paths = files.flatMap(pathsOf);
     const highPaths = paths.filter(isHigh);
-    const areas = new Map<string, { kind: 'owner'; owners: string[]; paths: string[] }>();
+    const areas = new Map<string, { owners: string[]; paths: string[] }>();
     // Without a high path, the content of the change made it High, so every owned area in it counts.
     for (const path of highPaths.length > 0 ? highPaths : paths) {
         const owners = ownersOf(ownerRules, path).toSorted();
         if (owners.length === 0) continue;
         const key = owners.join(' ');
         const area = areas.get(key);
-        if (area === undefined) areas.set(key, { kind: 'owner', owners, paths: [path] });
+        if (area === undefined) areas.set(key, { owners, paths: [path] });
         else area.paths.push(path);
     }
-    return [...areas.values()];
+    return [...areas.values()].map(({ owners, paths }): Need => {
+        const others = owners.filter((owner) => owner !== author.toLowerCase());
+        return others.length > 0 ? { kind: 'owner', owners: others, paths } : { kind: 'author-owned', paths };
+    });
 }
 
 function needsFor(input: ApprovalInput): Need[] {
@@ -67,18 +73,15 @@ function needsFor(input: ApprovalInput): Need[] {
     }
 }
 
-function statusOf(need: Need, author: string, approvers: readonly string[]): NeedStatus {
-    const eligible = need.kind === 'any-dev' ? approvers : approvers.filter((login) => need.owners.includes(login));
-    const [by] = eligible;
-    if (by !== undefined) return { kind: 'met', by };
-    const othersExist = need.kind === 'any-dev' || need.owners.some((owner) => owner !== author.toLowerCase());
-    return othersExist ? { kind: 'waiting' } : { kind: 'no-other-owner' };
+function statusOf(need: Need, approvers: readonly string[]): NeedStatus {
+    const by = need.kind === 'owner' ? approvers.find((login) => need.owners.includes(login)) : approvers[0];
+    return by === undefined ? { kind: 'waiting' } : { kind: 'met', by };
 }
 
 export function decide(input: ApprovalInput): Verdict {
     return {
         tier: input.tier,
-        needs: needsFor(input).map((need) => ({ need, status: statusOf(need, input.author, input.approvers) })),
+        needs: needsFor(input).map((need) => ({ need, status: statusOf(need, input.approvers) })),
     };
 }
 

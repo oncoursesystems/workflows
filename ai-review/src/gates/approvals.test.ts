@@ -70,13 +70,21 @@ describe('high risk', () => {
         expect(passing({ tier: 'high', author: 'dev', files, approvers: ['author'] })).toBe(true);
     });
 
-    it('says when the author is the only owner', () => {
-        expect(statuses({ tier: 'high', files: [file('src/sso/saml.cs')], approvers: ['dev'] })).toEqual(['no-other-owner']);
+    it('accepts any developer when the author is the only owner', () => {
+        const files = [file('src/sso/saml.cs')];
+        expect(passing({ tier: 'high', files })).toBe(false);
+        expect(passing({ tier: 'high', files, approvers: ['dev'] })).toBe(true);
+    });
+
+    it('still needs the other owner when the author is one of two', () => {
+        const files = [file('src/sso/saml.cs'), file('src/auth/login.cs')];
+        expect(statuses({ tier: 'high', files, approvers: ['dev'] })).toEqual(['met', 'waiting']);
+        expect(passing({ tier: 'high', files, approvers: ['backup'] })).toBe(true);
     });
 
     it('counts the path a file was moved from', () => {
-        const files = [file('src/grades/saml.cs', 'src/sso/saml.cs')];
-        expect(statuses({ tier: 'high', files, approvers: ['dev'] })).toEqual(['no-other-owner']);
+        const files = [file('src/grades/login.cs', 'src/auth/login.cs')];
+        expect(statuses({ tier: 'high', files, approvers: ['dev'] })).toEqual(['waiting']);
     });
 });
 

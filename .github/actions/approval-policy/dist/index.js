@@ -53544,7 +53544,7 @@ function approversIn(reviews, author) {
   return [...latest].filter(([, state]) => state === "APPROVED").map(([login]) => login);
 }
 var pathsOf = (file2) => file2.previousPath === void 0 ? [file2.path] : [file2.path, file2.previousPath];
-function ownerNeeds({ files, policy, ownerRules }) {
+function ownerNeeds({ author, files, policy, ownerRules }) {
   const isHigh = globMatcher(policy.minimumRisk.high ?? []);
   const paths = files.flatMap(pathsOf);
   const highPaths = paths.filter(isHigh);
@@ -53554,10 +53554,13 @@ function ownerNeeds({ files, policy, ownerRules }) {
     if (owners.length === 0) continue;
     const key = owners.join(" ");
     const area = areas.get(key);
-    if (area === void 0) areas.set(key, { kind: "owner", owners, paths: [path] });
+    if (area === void 0) areas.set(key, { owners, paths: [path] });
     else area.paths.push(path);
   }
-  return [...areas.values()];
+  return [...areas.values()].map(({ owners, paths: paths2 }) => {
+    const others = owners.filter((owner) => owner !== author.toLowerCase());
+    return others.length > 0 ? { kind: "owner", owners: others, paths: paths2 } : { kind: "author-owned", paths: paths2 };
+  });
 }
 function needsFor(input2) {
   switch (input2.tier) {
@@ -53571,17 +53574,14 @@ function needsFor(input2) {
     }
   }
 }
-function statusOf(need, author, approvers) {
-  const eligible = need.kind === "any-dev" ? approvers : approvers.filter((login) => need.owners.includes(login));
-  const [by] = eligible;
-  if (by !== void 0) return { kind: "met", by };
-  const othersExist = need.kind === "any-dev" || need.owners.some((owner) => owner !== author.toLowerCase());
-  return othersExist ? { kind: "waiting" } : { kind: "no-other-owner" };
+function statusOf(need, approvers) {
+  const by = need.kind === "owner" ? approvers.find((login) => need.owners.includes(login)) : approvers[0];
+  return by === void 0 ? { kind: "waiting" } : { kind: "met", by };
 }
 function decide(input2) {
   return {
     tier: input2.tier,
-    needs: needsFor(input2).map((need) => ({ need, status: statusOf(need, input2.author, input2.approvers) }))
+    needs: needsFor(input2).map((need) => ({ need, status: statusOf(need, input2.approvers) }))
   };
 }
 var passes = (verdict) => verdict.needs.every(({ status: status2 }) => status2.kind === "met");
@@ -53671,26 +53671,25 @@ function targetOf(payload) {
 var REPORT_ONLY = "This check is report-only. It blocks nothing.";
 var PATHS_SHOWN = 5;
 var logins = (owners) => owners.map((owner) => `\`${owner}\``).join(" or ");
-function needText(need) {
-  if (need.kind === "any-dev") return "One developer other than the author";
-  const shown = need.paths.slice(0, PATHS_SHOWN).map((path) => `\`${path}\``).join(", ");
-  const more = need.paths.length - PATHS_SHOWN;
-  return `An owner (${logins(need.owners)}) of ${shown}${more > 0 ? ` and ${more} more` : ""}`;
+function pathList(paths) {
+  const shown = paths.slice(0, PATHS_SHOWN).map((path) => `\`${path}\``).join(", ");
+  const more = paths.length - PATHS_SHOWN;
+  return more > 0 ? `${shown} and ${more} more` : shown;
 }
-function statusText(status2) {
-  switch (status2.kind) {
-    case "met":
-      return `Approved by \`${status2.by}\``;
-    case "waiting":
-      return "Waiting";
-    case "no-other-owner":
-      return "Nobody can approve, because the author is the only owner";
+function needText(need) {
+  switch (need.kind) {
+    case "any-dev":
+      return "One developer other than the author";
+    case "owner":
+      return `An owner (${logins(need.owners)}) of ${pathList(need.paths)}`;
+    case "author-owned":
+      return `One developer, because the author is the only owner of ${pathList(need.paths)}`;
   }
 }
+var statusText = (status2) => status2.kind === "met" ? `Approved by \`${status2.by}\`` : "Waiting";
 function approvalTitle(verdict) {
   if (passes(verdict)) return "Would pass";
   const open3 = verdict.needs.filter(({ status: status2 }) => status2.kind !== "met");
-  if (open3.some(({ status: status2 }) => status2.kind === "no-other-owner")) return "Would block: the author is the only owner";
   if (open3.some(({ need }) => need.kind === "owner")) return "Would wait for an owner to approve";
   return "Would wait for a developer to approve";
 }

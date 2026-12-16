@@ -17,7 +17,7 @@ The tier comes from the `risk:` label that [risk-tier](risk-tier.md) sets. Witho
 - The author and bots never count. A developer needs write access to the repository.
 - A person's newest approval, change request, or dismissal counts. A later comment does not remove an approval.
 - An owned area is a set of files with the same owners in `.github/CODEOWNERS`. On a High pull request, the action looks at the files that match a `minimum_risk.high` glob of the review policy. When no file matches one, the content of the change made it High, and the action looks at every file.
-- When the author is the only owner of an area, the check says that nobody can approve it.
+- The author's own name on an owner line does not count. When the author is the only owner of an area, one developer can approve it.
 
 The action reads `review-policy.yml` and `.github/CODEOWNERS` from the base branch, so a pull request cannot change its own rules.
 

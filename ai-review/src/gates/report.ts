@@ -9,28 +9,28 @@ const PATHS_SHOWN = 5;
 
 const logins = (owners: readonly string[]): string => owners.map((owner) => `\`${owner}\``).join(' or ');
 
-function needText(need: Need): string {
-    if (need.kind === 'any-dev') return 'One developer other than the author';
-    const shown = need.paths.slice(0, PATHS_SHOWN).map((path) => `\`${path}\``).join(', ');
-    const more = need.paths.length - PATHS_SHOWN;
-    return `An owner (${logins(need.owners)}) of ${shown}${more > 0 ? ` and ${more} more` : ''}`;
+function pathList(paths: readonly string[]): string {
+    const shown = paths.slice(0, PATHS_SHOWN).map((path) => `\`${path}\``).join(', ');
+    const more = paths.length - PATHS_SHOWN;
+    return more > 0 ? `${shown} and ${more} more` : shown;
 }
 
-function statusText(status: NeedStatus): string {
-    switch (status.kind) {
-        case 'met':
-            return `Approved by \`${status.by}\``;
-        case 'waiting':
-            return 'Waiting';
-        case 'no-other-owner':
-            return 'Nobody can approve, because the author is the only owner';
+function needText(need: Need): string {
+    switch (need.kind) {
+        case 'any-dev':
+            return 'One developer other than the author';
+        case 'owner':
+            return `An owner (${logins(need.owners)}) of ${pathList(need.paths)}`;
+        case 'author-owned':
+            return `One developer, because the author is the only owner of ${pathList(need.paths)}`;
     }
 }
+
+const statusText = (status: NeedStatus): string => (status.kind === 'met' ? `Approved by \`${status.by}\`` : 'Waiting');
 
 function approvalTitle(verdict: Verdict): string {
     if (passes(verdict)) return 'Would pass';
     const open = verdict.needs.filter(({ status }) => status.kind !== 'met');
-    if (open.some(({ status }) => status.kind === 'no-other-owner')) return 'Would block: the author is the only owner';
     if (open.some(({ need }) => need.kind === 'owner')) return 'Would wait for an owner to approve';
     return 'Would wait for a developer to approve';
 }
