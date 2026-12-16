@@ -77,3 +77,15 @@ export async function fetchFile(octokit: Octokit, repo: RepoRef, ref: string, pa
     }
     return { kind: 'found', text: Buffer.from(data.content, 'base64').toString('utf8') };
 }
+
+const WRITE_ROLES = new Set(['admin', 'maintain', 'write']);
+
+export async function hasWriteAccess(octokit: Octokit, repo: RepoRef, username: string): Promise<boolean> {
+    try {
+        const { data } = await octokit.rest.repos.getCollaboratorPermissionLevel({ ...repo, username });
+        return WRITE_ROLES.has(data.role_name) || WRITE_ROLES.has(data.permission);
+    } catch (error) {
+        if (isNotFound(error)) return false;
+        throw error;
+    }
+}

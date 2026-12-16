@@ -1,0 +1,16 @@
+name: CI required
+description: >
+  Combine the builds that ran for a pull request's head commit into one neutral
+  ci-required check. Blocks nothing.
+
+inputs:
+  github-token:
+    description: Token used to read the workflow runs and to create the check run.
+    required: true
+  not-required:
+    description: Names of the pull_request workflows to leave out, one per line.
+    required: false
+
+runs:
+  using: node24
+  main: dist/index.js

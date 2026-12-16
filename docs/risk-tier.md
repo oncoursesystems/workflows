@@ -115,7 +115,7 @@ policy_admins: example-org/policy-admins
 | `low_max_changed_lines` | A pull request with more changed lines than this is at least medium. Defaults to 400. |
 | `ignore` | Globs for files that do not count toward the changed lines and are not sent to Jev. Ignored files still count for `minimum_risk`. |
 | `sensitive_areas` | Areas where a mistake is costly or cannot be undone. Each entry has a `name` and a `covers` description that names the data and the modules. Jev is asked whether the change alters how any of them is calculated, saved, deleted, or sent. A yes makes the pull request at least medium, even behind a feature flag. When the list is empty, Jev is not asked. |
-| `trusted_team` | Reserved for a later phase. |
+| `trusted_team` | Team whose Low pull requests need no approval. [approval-policy](approval-policy.md) reads it. |
 | `policy_admins` | Reserved for a later phase. |
 
 List `review-policy.yml` itself under `high`, so a change to the policy gets careful review. Without a policy file, the action uses an empty policy with the 400-line default and says so in the check.
