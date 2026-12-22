@@ -126,6 +126,10 @@ the `PACKAGES_READ_TOKEN` secret when the caller can read it and passes `secrets
 
 **Optional** Container registry password or personal access token (if not using GitHub)
 
+### `PACKAGES_READ_TOKEN`
+
+**Optional** Token that reads private GitHub Packages. The build uses `GITHUB_TOKEN` without it.
+
 ## Outputs
 
 ### `image-tag`

@@ -9,6 +9,9 @@ on:
       docker-password:
         description: Container registry password or personal access token (if not using GitHub)
         required: false
+      PACKAGES_READ_TOKEN:
+        description: Token that reads private GitHub Packages. GITHUB_TOKEN is used without it
+        required: false
     inputs:
       ref:
         description: Git ref to check out and build. Empty checks out the ref of the event
