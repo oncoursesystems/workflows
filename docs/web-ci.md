@@ -95,6 +95,17 @@ For example, to pass a token to an `.npmrc` that reads `//npm.example.com/:_auth
     secrets: inherit
 ```
 
+## Private NuGet packages
+
+Restore and build sign in to the organization's GitHub Packages feed. They use the `PACKAGES_READ_TOKEN` secret when the
+caller can read it and passes `secrets: inherit`, and `GITHUB_TOKEN` otherwise. `GITHUB_TOKEN` reads only the packages
+that grant the calling repository access.
+
+The login reaches NuGet in two ways:
+
+- As the credentials of a package source named `oncourse`. The repository's `nuget.config` needs no credentials.
+- As `GITHUB_PACKAGES_TOKEN`, for a `nuget.config` that reads `%GITHUB_PACKAGES_TOKEN%`.
+
 ## Environment Variables
 
 Set for every job:

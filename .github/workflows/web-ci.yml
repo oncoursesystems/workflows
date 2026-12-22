@@ -146,13 +146,15 @@ jobs:
         if: inputs.dotnet-locked-mode
         working-directory: ${{ inputs.dotnet-project-path }}
         env:
-          GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          NuGetPackageSourceCredentials_oncourse: Username=oncoursesystems;Password=${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
         run: dotnet restore --locked-mode
 
       - name: 🚀 Dotnet build
         working-directory: ${{ inputs.dotnet-project-path }}
         env:
-          GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          NuGetPackageSourceCredentials_oncourse: Username=oncoursesystems;Password=${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
         run: dotnet build --nologo --configuration Release ${{ inputs.dotnet-locked-mode && '--no-restore' || '' }}
 
   build-dotnet-framework:

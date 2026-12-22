@@ -110,6 +110,12 @@ RUN --mount=type=secret,id=npm_token,required=true \
     NPM_TOKEN="$(cat /run/secrets/npm_token)" bun install --frozen-lockfile
 ```
 
+## Private NuGet packages
+
+Every build gets the BuildKit secret `github_packages_token`, which reads the organization's GitHub Packages feed. It holds
+the `PACKAGES_READ_TOKEN` secret when the caller can read it and passes `secrets: inherit`, and `GITHUB_TOKEN` otherwise.
+`GITHUB_TOKEN` reads only the packages that grant the calling repository access.
+
 ## Secrets
 
 ### `docker-username`
